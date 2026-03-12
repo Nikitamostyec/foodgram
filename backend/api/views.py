@@ -19,7 +19,6 @@ from api.serializers import (
 from api.pagination import CustomPagination
 from api.permissions import IsAuthorOrReadOnly
 from api.filters import RecipeFilter
-from users.serializers import UserSerializer
 
 
 class TagViewSet(viewsets.ReadOnlyModelViewSet):
@@ -172,5 +171,6 @@ class RecipeViewSet(viewsets.ModelViewSet):
 
         # Отправляем файл
         response = HttpResponse(shopping_list, content_type='text/plain')
-        response['Content-Disposition'] = 'attachment; filename="shopping_list.txt"'
+        response['Content-Disposition'] = (
+            'attachment; filename="shopping_list.txt"')
         return response

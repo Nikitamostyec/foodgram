@@ -143,7 +143,9 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
 
         # Проверяем, что все ингредиенты существуют
         for ingredient_item in ingredients:
-            if not Ingredient.objects.filter(id=ingredient_item['id']).exists():
+            if not Ingredient.objects.filter(
+                id=ingredient_item['id']
+            ).exists():
                 raise serializers.ValidationError(
                     {'ingredients':
                      f'Ингредиента с id {ingredient_item["id"]} не существует'}
