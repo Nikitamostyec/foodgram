@@ -1,10 +1,9 @@
 from django.shortcuts import get_object_or_404
 from django.db.models import Count
-from rest_framework import viewsets, status, generics
+from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.views import ObtainAuthToken
 
@@ -14,7 +13,6 @@ from users.serializers import (
     UserAvatarSerializer, FollowSerializer
 )
 from api.pagination import CustomPagination
-from api.permissions import IsAuthorOrReadOnly
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -59,7 +57,8 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         # PUT
-        serializer = UserAvatarSerializer(user, data=request.data, partial=True)
+        serializer = UserAvatarSerializer(
+            user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)

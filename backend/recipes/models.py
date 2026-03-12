@@ -155,4 +155,3 @@ class ShoppingCart(models.Model):
 
     def str(self):
         return f'{self.user} добавил {self.recipe} в покупки'
-

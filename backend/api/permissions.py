@@ -5,7 +5,7 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
     """
     Разрешение:
     - Безопасные методы (GET, HEAD, OPTIONS) доступны всем
-    - Создание/изменение/удаление только для авторизованных; объект — только автор.
+    - Создание/изменение/удаление только для авторизованных.
     """
 
     def has_permission(self, request, view):

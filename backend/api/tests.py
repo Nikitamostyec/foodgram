@@ -14,7 +14,7 @@ from users.models import User
 # Минимальная валидная PNG 1x1 (base64)
 SMALL_PNG_BASE64 = (
     'data:image/png;base64,'
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    # 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 )
 
 
@@ -203,7 +203,8 @@ class RecipeFavoriteAPITestCase(APITestCase):
         response = self.client.post(f'/api/recipes/{self.recipe.id}/favorite/')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(
-            Favorite.objects.filter(user=self.user, recipe=self.recipe).exists()
+            Favorite.objects.filter(
+                user=self.user, recipe=self.recipe).exists()
         )
 
     def test_favorite_add_duplicate_returns_400(self):
@@ -222,7 +223,8 @@ class RecipeFavoriteAPITestCase(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(
-            Favorite.objects.filter(user=self.user, recipe=self.recipe).exists()
+            Favorite.objects.filter(
+                user=self.user, recipe=self.recipe).exists()
         )
 
     def test_favorite_remove_not_in_list_returns_400(self):

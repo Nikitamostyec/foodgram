@@ -3,14 +3,13 @@ import uuid
 
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.shortcuts import get_object_or_404
+# from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 
 from recipes.models import (
     Tag, Ingredient, Recipe,
-    RecipeIngredient, Favorite, ShoppingCart
+    RecipeIngredient
 )
-from users.models import User, Follow
 from users.serializers import UserSerializer
 
 

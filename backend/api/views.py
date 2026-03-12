@@ -1,10 +1,10 @@
 from django.db.models import Sum
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import (IsAuthenticated,
+                                        IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 
 from recipes.models import (
@@ -147,10 +147,10 @@ class RecipeViewSet(viewsets.ModelViewSet):
     def download_shopping_cart(self, request):
         """Скачивание списка покупок в формате txt"""
         user = request.user
-        
+
         # Получаем все рецепты из корзины пользователя
         recipes = user.shopping_cart.all().values_list('recipe', flat=True)
-        
+
         # Собираем все ингредиенты из этих рецептов
         ingredients = RecipeIngredient.objects.filter(
             recipe__in=recipes
