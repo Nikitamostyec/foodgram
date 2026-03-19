@@ -16,9 +16,9 @@ class Command(BaseCommand):
                 Tag(name='Lunch', slug='lunch'),
             ]
         )
+        tags = list(Tag.objects.order_by("name"))
         self.stdout.write(
             self.style.SUCCESS(
-                f'Postman tags: {list(Tag.objects.order_by("name").values_list(
-                    "slug", flat=True))}'
+                f'Postman tags: {tags.values_list("slug", flat=True)}'
             )
         )

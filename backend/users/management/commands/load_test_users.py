@@ -15,7 +15,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'Users removed: {deleted}. Users in DB: {
-                    User.objects.count()}'
+                f'Users removed: {deleted}. '
+                f'Users in DB: {User.objects.count()}'
             )
         )
