@@ -13,8 +13,11 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             '--path',
-            default=str(Path(settings.BASE_DIR).parent / 'data' / 'ingredients.csv'),
-            help='Path to ingredients.csv (default: <repo>/data/ingredients.csv)',
+            default=str(
+                Path(settings.BASE_DIR).parent / 'data' / 'ingredients.csv'),
+            help=(
+                'Path to ingredients.csv '
+                '(default: <repo>/data/ingredients.csv)'),
         )
         parser.add_argument(
             '--truncate',
@@ -53,13 +56,14 @@ class Command(BaseCommand):
 
         total = Ingredient.objects.count()
         self.stdout.write(self.style.SUCCESS(
-            f'Loaded ingredients: created={created}, total={total}, skipped={skipped}'
+            f'Loaded ingredients: created={
+                created}, total={total}, skipped={skipped}'
         ))
 
     @staticmethod
     def _flush(batch):
         before = Ingredient.objects.count()
-        Ingredient.objects.bulk_create(batch, ignore_conflicts=True, batch_size=1000)
+        Ingredient.objects.bulk_create(
+            batch, ignore_conflicts=True, batch_size=1000)
         after = Ingredient.objects.count()
         return max(after - before, 0)
-

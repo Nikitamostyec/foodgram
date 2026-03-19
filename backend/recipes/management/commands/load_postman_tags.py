@@ -4,7 +4,8 @@ from recipes.models import Tag
 
 
 class Command(BaseCommand):
-    help = 'Create 3 tags required by Postman (ordered by name: Breakfast, Dinner, Lunch)'
+    help = ('Create 3 tags required by Postman '
+            '(ordered by name: Breakfast, Dinner, Lunch)')
 
     def handle(self, *args, **options):
         Tag.objects.all().delete()
@@ -17,6 +18,8 @@ class Command(BaseCommand):
         )
         self.stdout.write(
             self.style.SUCCESS(
-                f'Postman tags: {list(Tag.objects.order_by("name").values_list("slug", flat=True))}'
+                f'Postman tags: {
+                    list(Tag.objects.order_by("name").values_list("slug",
+                                                                  flat=True))}'
             )
         )

@@ -6,7 +6,8 @@ from recipes.models import Recipe, ShoppingCart, Favorite
 class RecipeFilter(django_filters.FilterSet):
     """Фильтр для рецептов по тегам, автору, избранному и корзине."""
 
-    # Postman: ?tags=slug1&tags=slug2 — рецепты, у которых есть хотя бы один из тегов.
+    # Postman: ?tags=slug1&tags=slug2 — рецепты,
+    # у которых есть хотя бы один из тегов.
     tags = django_filters.CharFilter(method='filter_tags')
 
     def filter_tags(self, queryset, name, value):
@@ -17,7 +18,8 @@ class RecipeFilter(django_filters.FilterSet):
     author = django_filters.NumberFilter(
         field_name='author__id'
     )
-    # Postman шлёт is_favorited=1 / is_in_shopping_cart=1 — BooleanFilter это часто игнорирует.
+    # Postman шлёт is_favorited=1 / is_in_shopping_cart=1 — BooleanFilter
+    #  это часто игнорирует.
     is_favorited = django_filters.CharFilter(method='filter_is_favorited')
     is_in_shopping_cart = django_filters.CharFilter(
         method='filter_is_in_shopping_cart'

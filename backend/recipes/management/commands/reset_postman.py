@@ -29,4 +29,3 @@ class Command(BaseCommand):
         call_command('load_test_users', verbosity=0)
 
         self.stdout.write(self.style.SUCCESS('Postman reset complete.'))
-
