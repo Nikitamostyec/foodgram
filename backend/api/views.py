@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
-from rest_framework.permissions import (IsAuthenticated,
+from rest_framework.permissions import (AllowAny, IsAuthenticated,
                                         IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 
@@ -18,7 +18,7 @@ from api.serializers import (
 )
 from api.pagination import CustomPagination
 from api.permissions import IsAuthorOrReadOnly
-from api.filters import RecipeFilter
+from api.filters import RecipeFilter, IngredientSearchFilter
 
 
 class TagViewSet(viewsets.ReadOnlyModelViewSet):
@@ -31,11 +31,11 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
 
 class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     """Вьюсет для ингредиентов (только чтение)"""
-    queryset = Ingredient.objects.all()
+    queryset = Ingredient.objects.order_by('name')
     serializer_class = IngredientSerializer
     permission_classes = (IsAuthenticatedOrReadOnly,)
     pagination_class = None
-    filter_backends = (filters.SearchFilter,)
+    filter_backends = (IngredientSearchFilter,)
     search_fields = ('^name',)
 
 
@@ -78,6 +78,41 @@ class RecipeViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
             headers=headers
         )
+
+    def _build_recipe_response(self, request, instance, status_code):
+        """Отдаёт рецепт в read-формате после записи."""
+        read_serializer = RecipeReadSerializer(
+            instance,
+            context={'request': request}
+        )
+        headers = self.get_success_headers(read_serializer.data)
+        return Response(
+            read_serializer.data,
+            status=status_code,
+            headers=headers
+        )
+
+    def update(self, request, *args, **kwargs):
+        """Полное обновление рецепта с read-ответом."""
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(
+            instance,
+            data=request.data,
+            partial=partial
+        )
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return self._build_recipe_response(
+            request,
+            serializer.instance,
+            status.HTTP_200_OK
+        )
+
+    def partial_update(self, request, *args, **kwargs):
+        """Частичное обновление рецепта с read-ответом."""
+        kwargs['partial'] = True
+        return self.update(request, *args, **kwargs)
 
     @action(
         detail=True,
@@ -137,6 +172,18 @@ class RecipeViewSet(viewsets.ModelViewSet):
             )
         cart_item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(
+        detail=True,
+        methods=['get'],
+        permission_classes=[AllowAny],
+        url_path='get-link'
+    )
+    def get_link(self, request, pk=None):
+        """Возврат короткой ссылки на рецепт."""
+        recipe = self.get_object()
+        short_link = request.build_absolute_uri(f'/s/{recipe.id}')
+        return Response({'short-link': short_link})
 
     @action(
         detail=False,

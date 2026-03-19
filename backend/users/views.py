@@ -1,16 +1,18 @@
 from django.shortcuts import get_object_or_404
 from django.db.models import Count
+from django.contrib.auth import authenticate
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
-from rest_framework.authtoken.views import ObtainAuthToken
+from rest_framework.views import APIView
 
 from users.models import User, Follow
 from users.serializers import (
     UserSerializer, UserCreateSerializer,
-    UserAvatarSerializer, FollowSerializer
+    UserAvatarSerializer, FollowSerializer,
+    SetPasswordSerializer
 )
 from api.pagination import CustomPagination
 
@@ -58,10 +60,25 @@ class UserViewSet(viewsets.ModelViewSet):
 
         # PUT
         serializer = UserAvatarSerializer(
-            user, data=request.data, partial=True)
+            user, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(
+        detail=False,
+        methods=['post'],
+        permission_classes=[IsAuthenticated]
+    )
+    def set_password(self, request):
+        """Смена пароля текущего пользователя."""
+        serializer = SetPasswordSerializer(
+            data=request.data,
+            context={'request': request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
         detail=True,
@@ -110,7 +127,7 @@ class UserViewSet(viewsets.ModelViewSet):
     def subscriptions(self, request):
         """Получение списка подписок текущего пользователя."""
         user = request.user
-        follows = user.follower.select_related('author').all()
+        follows = user.follower.select_related('author').order_by('id')
 
         paginator = CustomPagination()
         result_page = paginator.paginate_queryset(follows, request)
@@ -123,22 +140,32 @@ class UserViewSet(viewsets.ModelViewSet):
         return paginator.get_paginated_response(serializer.data)
 
 
-class AuthToken(ObtainAuthToken):
-    """Кастомный View для получения токена."""
+class AuthToken(APIView):
+    """Получение токена по email+password."""
+
+    permission_classes = (AllowAny,)
 
     def post(self, request, *args, **kwargs):
-        serializer = self.serializer_class(
-            data=request.data,
-            context={'request': request}
-        )
-        serializer.is_valid(raise_exception=True)
-        user = serializer.validated_data['user']
-        token, created = Token.objects.get_or_create(user=user)
+        email = request.data.get('email')
+        password = request.data.get('password')
+        if not email or not password:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
 
-        return Response({
-            'auth_token': token.key,
-            'email': user.email,
-            'username': user.username,
-            'first_name': user.first_name,
-            'last_name': user.last_name
-        })
+        user = authenticate(request=request, email=email, password=password)
+        if not user:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+        token, created = Token.objects.get_or_create(user=user)
+        return Response({'auth_token': token.key})
+
+
+class Logout(APIView):
+    """Удаление токена текущего пользователя."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, *args, **kwargs):
+        token = request.auth
+        if isinstance(token, Token):
+            token.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
