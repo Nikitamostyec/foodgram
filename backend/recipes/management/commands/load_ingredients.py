@@ -56,8 +56,8 @@ class Command(BaseCommand):
 
         total = Ingredient.objects.count()
         self.stdout.write(self.style.SUCCESS(
-            f'Loaded ingredients: created={
-                created}, total={total}, skipped={skipped}'
+            f'Loaded ingredients: created={created}, '
+            f'total={total}, skipped={skipped}'
         ))
 
     @staticmethod
