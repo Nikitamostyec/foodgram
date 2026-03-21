@@ -1,7 +1,7 @@
 import django_filters
 from rest_framework import filters as drf_filters
 
-from recipes.models import Favorite, Recipe, ShoppingCart
+from recipes.models import Recipe
 
 
 class RecipeFilter(django_filters.FilterSet):

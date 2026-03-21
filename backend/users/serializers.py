@@ -1,11 +1,5 @@
-import base64
-import uuid
-
 from django.contrib.auth import get_user_model
 from djoser.serializers import UserSerializer as DjoserUserSerializer
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
-from django.core.files.base import ContentFile
 from rest_framework import serializers
 
 from api.fields import Base64ImageField
@@ -33,7 +27,6 @@ class UserSerializer(DjoserUserSerializer):
         request = self.context.get('request')
         return (request and request.user.is_authenticated
                 or obj.following.filter(user=request.user).exists())
-
 
 
 class UserAvatarSerializer(serializers.ModelSerializer):

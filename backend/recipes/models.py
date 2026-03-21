@@ -6,7 +6,6 @@ from backend.constants import (MAX_LENGTH_NAME_INGREDIENT,
                                MAX_LENGTH_UNIT, MIN_VALUE)
 
 
-
 class Tag(models.Model):
     """Модель тегов."""
 
@@ -67,7 +66,7 @@ class Recipe(models.Model):
     )
     cooking_time = models.PositiveSmallIntegerField(
         'Время приготовления (мин)',
-        validators=[MinValueValidator(mi)]
+        validators=[MinValueValidator(MIN_VALUE)]
     )
     pub_date = models.DateTimeField('Дата публикации', auto_now_add=True)
 

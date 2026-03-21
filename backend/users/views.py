@@ -10,9 +10,8 @@ from rest_framework.views import APIView
 
 from users.models import User, Follow
 from users.serializers import (
-    UserSerializer, UserCreateSerializer,
+    UserSerializer,
     UserAvatarSerializer, FollowSerializer,
-    SetPasswordSerializer
 )
 from api.pagination import CustomPagination
 

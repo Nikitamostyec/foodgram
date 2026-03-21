@@ -1,7 +1,3 @@
-import base64
-import uuid
-
-from django.core.files.base import ContentFile
 from django.db import transaction
 from rest_framework import serializers
 
@@ -73,8 +69,7 @@ class RecipeReadSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         return (
             request and request.user.is_authenticated
-            or obj.favorites.filter(user=request.user).exists()
-            )
+            or obj.favorites.filter(user=request.user).exists())
 
     def get_is_in_shopping_cart(self, obj):
         """Проверяет, находится ли рецепт в корзине у текущего пользователя."""
