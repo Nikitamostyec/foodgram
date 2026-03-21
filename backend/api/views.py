@@ -1,5 +1,6 @@
 from django.db.models import Sum
 from django.http import HttpResponse
+from django.urls import reverse
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
@@ -16,13 +17,14 @@ from api.serializers import (
     RecipeReadSerializer, RecipeWriteSerializer,
     RecipeShortSerializer
 )
-from api.pagination import CustomPagination
+from api.pagination import Pagination
 from api.permissions import IsAuthorOrReadOnly
-from api.filters import RecipeFilter, IngredientSearchFilter
+from api.filters import IngredientSearchFilter, RecipeFilter
 
 
 class TagViewSet(viewsets.ReadOnlyModelViewSet):
-    """Вьюсет для тегов (только чтение)"""
+    """Вьюсет для тегов (только чтение)."""
+
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
     permission_classes = (IsAuthenticatedOrReadOnly,)
@@ -30,7 +32,8 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
-    """Вьюсет для ингредиентов (только чтение)"""
+    """Вьюсет для ингредиентов (только чтение)."""
+
     queryset = Ingredient.objects.order_by('name')
     serializer_class = IngredientSerializer
     permission_classes = (IsAuthenticatedOrReadOnly,)
@@ -40,21 +43,22 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class RecipeViewSet(viewsets.ModelViewSet):
-    """Вьюсет для рецептов"""
-    queryset = Recipe.objects.all()
+    """Вьюсет для рецептов."""
+
     permission_classes = (IsAuthorOrReadOnly,)
-    pagination_class = CustomPagination
+    pagination_class = Pagination
     filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
+    http_method_names = ['get', 'post', 'put', 'delete']
 
     def get_serializer_class(self):
-        """Выбор сериализатора в зависимости от действия"""
+        """Выбор сериализатора в зависимости от действия."""
         if self.action in ('create', 'partial_update'):
             return RecipeWriteSerializer
         return RecipeReadSerializer
 
     def get_queryset(self):
-        """Оптимизация запросов к БД"""
+        """Оптимизация запросов к БД."""
         queryset = Recipe.objects.select_related(
             'author'
         ).prefetch_related(
@@ -62,57 +66,88 @@ class RecipeViewSet(viewsets.ModelViewSet):
         )
         return queryset
 
-    def create(self, request, *args, **kwargs):
-        """Создание рецепта; ответ отдаём через RecipeReadSerializer."""
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        instance = serializer.instance
-        read_serializer = RecipeReadSerializer(
-            instance,
-            context={'request': request}
-        )
-        headers = self.get_success_headers(read_serializer.data)
-        return Response(
-            read_serializer.data,
-            status=status.HTTP_201_CREATED,
-            headers=headers
-        )
+    # def create(self, request, *args, **kwargs):
+    #     """Создание рецепта; ответ отдаём через RecipeReadSerializer."""
+    #     serializer = self.get_serializer(data=request.data)
+    #     serializer.is_valid(raise_exception=True)
+    #     self.perform_create(serializer)
+    #     instance = serializer.instance
+    #     read_serializer = RecipeReadSerializer(
+    #         instance,
+    #         context={'request': request}
+    #     )
+    #     headers = self.get_success_headers(read_serializer.data)
+    #     return Response(
+    #         read_serializer.data,
+    #         status=status.HTTP_201_CREATED,
+    #         headers=headers
+    #     )
 
-    def _build_recipe_response(self, request, instance, status_code):
-        """Отдаёт рецепт в read-формате после записи."""
-        read_serializer = RecipeReadSerializer(
-            instance,
-            context={'request': request}
-        )
-        headers = self.get_success_headers(read_serializer.data)
-        return Response(
-            read_serializer.data,
-            status=status_code,
-            headers=headers
-        )
+    # def _build_recipe_response(self, request, instance, status_code):
+    #     """Отдаёт рецепт в read-формате после записи."""
+    #     read_serializer = RecipeReadSerializer(
+    #         instance,
+    #         context={'request': request}
+    #     )
+    #     headers = self.get_success_headers(read_serializer.data)
+    #     return Response(
+    #         read_serializer.data,
+    #         status=status_code,
+    #         headers=headers
+    #     )
 
-    def update(self, request, *args, **kwargs):
-        """Полное обновление рецепта с read-ответом."""
-        partial = kwargs.pop('partial', False)
-        instance = self.get_object()
-        serializer = self.get_serializer(
-            instance,
-            data=request.data,
-            partial=partial
-        )
-        serializer.is_valid(raise_exception=True)
-        self.perform_update(serializer)
-        return self._build_recipe_response(
-            request,
-            serializer.instance,
-            status.HTTP_200_OK
-        )
+    # def update(self, request, *args, **kwargs):
+    #     """Полное обновление рецепта с read-ответом."""
+    #     partial = kwargs.pop('partial', False)
+    #     instance = self.get_object()
+    #     serializer = self.get_serializer(
+    #         instance,
+    #         data=request.data,
+    #         partial=partial
+    #     )
+    #     serializer.is_valid(raise_exception=True)
+    #     self.perform_update(serializer)
+    #     return self._build_recipe_response(
+    #         request,
+    #         serializer.instance,
+    #         status.HTTP_200_OK
+    #     )
 
-    def partial_update(self, request, *args, **kwargs):
-        """Частичное обновление рецепта с read-ответом."""
-        kwargs['partial'] = True
-        return self.update(request, *args, **kwargs)
+    # def partial_update(self, request, *args, **kwargs):
+    #     """Частичное обновление рецепта с read-ответом."""
+    #     kwargs['partial'] = True
+    #     return self.update(request, *args, **kwargs)
+
+    def _add_to_related(self, request, pk, model):
+        """Общий метод для добавления рецепта в избранное/корзину."""
+        recipe = self.get_object()
+        user = request.user
+
+        if model.objects.filter(user=user, recipe=recipe).exists():
+            return Response(
+                {'errors': 'Рецепт уже в избранном'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        model.objects.create(user=user, recipe=recipe)
+        serializer = RecipeShortSerializer(recipe)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def _remove_from_related(self, request, pk, model):
+        """Общий метод для удаления рецепта из избранного/корзины."""
+        recipe = self.get_object()
+        user = request.user
+
+        deleted_count, _ = model.objects.filter(
+            user=user, recipe=recipe
+        ).delete()
+
+        if not deleted_count:
+            return Response(
+                {'errors': 'Рецепта нет в избранном'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
         detail=True,
@@ -120,29 +155,14 @@ class RecipeViewSet(viewsets.ModelViewSet):
         permission_classes=[IsAuthenticated]
     )
     def favorite(self, request, pk=None):
-        """Добавление/удаление рецепта из избранного"""
-        recipe = self.get_object()
-        user = request.user
-
+        """Добавление/удаление рецепта из избранного."""
         if request.method == 'POST':
-            if Favorite.objects.filter(user=user, recipe=recipe).exists():
-                return Response(
-                    {'errors': 'Рецепт уже в избранном'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            Favorite.objects.create(user=user, recipe=recipe)
-            serializer = RecipeShortSerializer(recipe)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-        # DELETE
-        favorite = Favorite.objects.filter(user=user, recipe=recipe)
-        if not favorite.exists():
-            return Response(
-                {'errors': 'Рецепта нет в избранном'},
-                status=status.HTTP_400_BAD_REQUEST
+            return self._add_to_related(
+                request, pk, Favorite,
             )
-        favorite.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return self._remove_from_related(
+            request, pk, Favorite,
+        )
 
     @action(
         detail=True,
@@ -150,28 +170,14 @@ class RecipeViewSet(viewsets.ModelViewSet):
         permission_classes=[IsAuthenticated]
     )
     def shopping_cart(self, request, pk=None):
-        """Добавление/удаление рецепта из списка покупок"""
-        recipe = self.get_object()
-        user = request.user
-
+        """Добавление/удаление рецепта из списка покупок."""
         if request.method == 'POST':
-            if ShoppingCart.objects.filter(user=user, recipe=recipe).exists():
-                return Response(
-                    {'errors': 'Рецепт уже в списке покупок'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            ShoppingCart.objects.create(user=user, recipe=recipe)
-            serializer = RecipeShortSerializer(recipe)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        # DELETE
-        cart_item = ShoppingCart.objects.filter(user=user, recipe=recipe)
-        if not cart_item.exists():
-            return Response(
-                {'errors': 'Рецепта нет в списке покупок'},
-                status=status.HTTP_400_BAD_REQUEST
+            return self._add_to_related(
+                request, pk, ShoppingCart,
             )
-        cart_item.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return self._remove_from_related(
+            request, pk, ShoppingCart,
+        )
 
     @action(
         detail=True,
@@ -182,7 +188,9 @@ class RecipeViewSet(viewsets.ModelViewSet):
     def get_link(self, request, pk=None):
         """Возврат короткой ссылки на рецепт."""
         recipe = self.get_object()
-        short_link = request.build_absolute_uri(f'/s/{recipe.id}')
+        short_link = request.build_absolute_uri(
+            reverse('short_recipe', args=[recipe.id])
+        )
         return Response({'short-link': short_link})
 
     @action(
@@ -191,15 +199,12 @@ class RecipeViewSet(viewsets.ModelViewSet):
         permission_classes=[IsAuthenticated]
     )
     def download_shopping_cart(self, request):
-        """Скачивание списка покупок в формате txt"""
+        """Скачивание списка покупок в формате txt."""
         user = request.user
 
-        # Получаем все рецепты из корзины пользователя
-        recipes = user.shopping_cart.all().values_list('recipe', flat=True)
-
-        # Собираем все ингредиенты из этих рецептов
+        # Получаем все ингредиенты из рецептов в корзине одним запросом
         ingredients = RecipeIngredient.objects.filter(
-            recipe__in=recipes
+            recipeshopping_cartuser=user
         ).values(
             'ingredient__name',
             'ingredient__measurement_unit'
@@ -207,17 +212,24 @@ class RecipeViewSet(viewsets.ModelViewSet):
             total_amount=Sum('amount')
         ).order_by('ingredient__name')
 
-        # Формируем текст для скачивания
-        shopping_list = 'Список покупок:\n\n'
-        for ingredient in ingredients:
-            shopping_list += (
-                f"{ingredient['ingredient__name']} "
-                f"({ingredient['ingredient__measurement_unit']}) — "
-                f"{ingredient['total_amount']}\n"
-            )
+        shopping_list_text = self._format_shopping_list(ingredients)
 
-        # Отправляем файл
-        response = HttpResponse(shopping_list, content_type='text/plain')
-        response['Content-Disposition'] = (
-            'attachment; filename="shopping_list.txt"')
+        response = Response(
+            shopping_list_text,
+            content_type='text/plain; charset=utf-8'
+        )
+        response[
+            'Content-Disposition'] = 'attachment; filename="shopping_list.txt"'
         return response
+
+    def _format_shopping_list(self, ingredients):
+        """Форматирование списка покупок."""
+        lines = ['Список покупок:\n']
+
+        for ingredient in ingredients:
+            name = ingredient['ingredient__name']
+            unit = ingredient['ingredient__measurement_unit']
+            amount = ingredient['total_amount']
+            lines.append(f"{name} ({unit}) - {amount}")
+
+        return '\n'.join(lines)

@@ -20,5 +20,5 @@ class UserAdmin(BaseUserAdmin):
 @admin.register(Follow)
 class FollowAdmin(admin.ModelAdmin):
     list_display = ('id', 'user', 'author')
-    search_fields = ('userusername', 'authorusername')
+    search_fields = ('user__username', 'author__username')
     list_filter = ('user', 'author')

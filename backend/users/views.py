@@ -26,11 +26,6 @@ class UserViewSet(viewsets.ModelViewSet):
     permission_classes = (AllowAny,)
     pagination_class = CustomPagination
 
-    def get_serializer_class(self):
-        if self.action == 'create':
-            return UserCreateSerializer
-        return UserSerializer
-
     @action(
         detail=False,
         methods=['get'],
@@ -66,21 +61,6 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(
-        detail=False,
-        methods=['post'],
-        permission_classes=[IsAuthenticated]
-    )
-    def set_password(self, request):
-        """Смена пароля текущего пользователя."""
-        serializer = SetPasswordSerializer(
-            data=request.data,
-            context={'request': request}
-        )
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-    @action(
         detail=True,
         methods=['post', 'delete'],
         permission_classes=[IsAuthenticated]
@@ -110,13 +90,13 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
         # DELETE
-        follow = Follow.objects.filter(user=user, author=author)
+        follow = Follow.objects.filter(user=user, author=author
+                                       ).delete()
         if not follow.exists():
             return Response(
                 {'errors': 'Вы не были подписаны'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        follow.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(

@@ -1,5 +1,7 @@
 ## Локальный запуск (без Docker)
 
+![Foodgram Workflow Status](https://github.com/mostyecnikita/foodgram/actions/workflows/workflow.yml/badge.svg)
+
 **Только бэкенд (API + админка):**
 
 1. Перейдите в каталог бэкенда:
@@ -56,4 +58,9 @@ docker-compose -f docker-compose.production.yml up
 docker-compose -f docker-compose.dev.yml up --build
 ```
 Пример переменных для `.env`: `DB_ENGINE=django.db.backends.postgresql`, `DB_NAME=postgres`, `POSTGRES_USER=postgres`, `POSTGRES_PASSWORD=postgres`, `DB_HOST=db`, `DB_PORT=5432`, `SECRET_KEY=любой-секретный-ключ`, `ALLOWED_HOSTS=localhost,127.0.0.1`.
+
+# Автор
+Мостынец Никита Витальевич
+GitHub: mostyecnikita
+Проект выполнен в рамках финального задания Яндекс.Практикума
 

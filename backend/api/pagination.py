@@ -1,9 +1,9 @@
 from rest_framework.pagination import PageNumberPagination
 
+from backend.constants import PAGE_SIZE
 
-class CustomPagination(PageNumberPagination):
-    """Кастомная пагинация."""
+class Pagination(PageNumberPagination):
+    """пагинация."""
 
-    page_size = 6
+    page_size = PAGE_SIZE
     page_size_query_param = 'limit'
-    max_page_size = 100

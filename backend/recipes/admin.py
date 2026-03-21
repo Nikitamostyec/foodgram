@@ -45,10 +45,11 @@ class RecipeAdmin(admin.ModelAdmin):
             favorite_count=Count('favorites')
         ).prefetch_related('tags')
 
+    @admin.display(description=('В избранном'))
     def get_favorite_count(self, obj):
         return obj.favorites.count()
-    get_favorite_count.short_description = 'В избранном'
 
+    @admin.display(description=('Превью'))
     def image_preview(self, obj):
         if obj.image:
             return format_html(
@@ -57,7 +58,6 @@ class RecipeAdmin(admin.ModelAdmin):
                 obj.image.url
             )
         return 'Нет изображения'
-    image_preview.short_description = 'Превью'
 
 
 @admin.register(Favorite)

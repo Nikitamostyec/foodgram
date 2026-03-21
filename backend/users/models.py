@@ -1,15 +1,17 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from backend.constants import MAX_LENGTH, USER_MAX_LENGTH
+
 
 class User(AbstractUser):
     email = models.EmailField(
         'email address',
         unique=True,
-        max_length=254
+        max_length=MAX_LENGTH
     )
-    first_name = models.CharField('first name', max_length=150)
-    last_name = models.CharField('last name', max_length=150)
+    first_name = models.CharField('first name', USER_MAX_LENGTH)
+    last_name = models.CharField('last name', USER_MAX_LENGTH)
     avatar = models.ImageField(
         'avatar',
         upload_to='avatars/',
@@ -23,9 +25,9 @@ class User(AbstractUser):
     class Meta:
         verbose_name = 'user'
         verbose_name_plural = 'users'
-        ordering = ['id']
+        ordering = ['username']
 
-    def str(self):
+    def __str__(self):
         return self.username
 
 
@@ -51,5 +53,5 @@ class Follow(models.Model):
             )
         ]
 
-    def str(self):
+    def __str__(self):
         return f'{self.user} follows {self.author}'
