@@ -2,17 +2,23 @@ from django.db import models
 from django.core.validators import MinValueValidator
 
 from users.models import User
-from backend.constants import (MAX_LENGTH_NAME_INGREDIENT,
-                               MAX_LENGTH_UNIT, MIN_VALUE)
+from constants import (MAX_LENGTH_NAME_INGREDIENT,
+                       MAX_LENGTH_UNIT, MIN_VALUE)
 
 
 class Tag(models.Model):
     """Модель тегов."""
 
-    name = models.CharField('Название',
-                            MAX_LENGTH_NAME_INGREDIENT, unique=True)
-    slug = models.SlugField('Уникальный слаг',
-                            MAX_LENGTH_NAME_INGREDIENT, unique=True)
+    name = models.CharField(
+        'Название',
+        max_length=MAX_LENGTH_NAME_INGREDIENT,
+        unique=True,
+    )
+    slug = models.SlugField(
+        'Уникальный слаг',
+        max_length=MAX_LENGTH_NAME_INGREDIENT,
+        unique=True,
+    )
 
     class Meta:
         verbose_name = 'Тег'
@@ -25,8 +31,11 @@ class Tag(models.Model):
 
 class Ingredient(models.Model):
     """Модель ингредиентов"""
-    name = models.CharField('Название', MAX_LENGTH_NAME_INGREDIENT)
-    measurement_unit = models.CharField('Единица измерения', MAX_LENGTH_UNIT)
+    name = models.CharField('Название', max_length=MAX_LENGTH_NAME_INGREDIENT)
+    measurement_unit = models.CharField(
+        'Единица измерения',
+        max_length=MAX_LENGTH_UNIT,
+    )
 
     class Meta:
         verbose_name = 'Ингредиент'
@@ -52,7 +61,7 @@ class Recipe(models.Model):
         related_name='recipes',
         verbose_name='Автор'
     )
-    name = models.CharField('Название', MAX_LENGTH_NAME_INGREDIENT)
+    name = models.CharField('Название', max_length=MAX_LENGTH_NAME_INGREDIENT)
     image = models.ImageField('Изображение', upload_to='recipes/')
     text = models.TextField('Описание')
     ingredients = models.ManyToManyField(
@@ -85,7 +94,7 @@ class RecipeIngredient(models.Model):
     recipe = models.ForeignKey(
         Recipe,
         on_delete=models.CASCADE,
-        related_name='ingredients'
+        related_name='ingredient_amounts'
     )
     ingredient = models.ForeignKey(
         Ingredient,

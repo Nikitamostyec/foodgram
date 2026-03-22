@@ -7,7 +7,8 @@ from recipes.models import (
 )
 from users.serializers import UserSerializer
 from .fields import Base64ImageField
-from backend.constants import MIN_VALUE
+from .short_serializers import RecipeShortSerializer
+from constants import MIN_VALUE, MAX_LENGTH_NAME_INGREDIENT
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -54,7 +55,7 @@ class RecipeReadSerializer(serializers.ModelSerializer):
     )
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
-    image = serializers.ImageField()
+    image = serializers.SerializerMethodField()
 
     class Meta:
         model = Recipe
@@ -64,19 +65,28 @@ class RecipeReadSerializer(serializers.ModelSerializer):
             'name', 'image', 'text', 'cooking_time'
         )
 
+    def get_image(self, obj):
+        if not obj.image:
+            return ''
+        request = self.context.get('request')
+        url = obj.image.url
+        if request:
+            return request.build_absolute_uri(url)
+        return url
+
     def get_is_favorited(self, obj):
         """Проверяет, находится ли рецепт в избранном у пользователя."""
         request = self.context.get('request')
-        return (
-            request and request.user.is_authenticated
-            or obj.favorites.filter(user=request.user).exists())
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.favorites.filter(user=request.user).exists()
 
     def get_is_in_shopping_cart(self, obj):
         """Проверяет, находится ли рецепт в корзине у текущего пользователя."""
         request = self.context.get('request')
-        return (
-            request and request.user.is_authenticated
-            or obj.shopping_cart.filter(user=request.user).exists())
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.shoppingcarts.filter(user=request.user).exists()
 
 
 class RecipeIngredientWriteSerializer(serializers.Serializer):
@@ -99,12 +109,22 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
 
     tags = serializers.PrimaryKeyRelatedField(
         many=True,
-        queryset=Tag.objects.all()
+        queryset=Tag.objects.all(),
+        required=False,
     )
-    ingredients = RecipeIngredientWriteSerializer(many=True)
-    image = Base64ImageField()
+    ingredients = RecipeIngredientWriteSerializer(
+        many=True,
+        required=False,
+    )
+    image = Base64ImageField(required=False, allow_null=True)
     author = serializers.HiddenField(default=serializers.CurrentUserDefault())
-    cooking_time = serializers.IntegerField(MIN_VALUE)
+    cooking_time = serializers.IntegerField(min_value=MIN_VALUE, required=False)
+    name = serializers.CharField(
+        max_length=MAX_LENGTH_NAME_INGREDIENT,
+        allow_blank=False,
+        required=False,
+    )
+    text = serializers.CharField(allow_blank=False, required=False)
 
     class Meta:
         model = Recipe
@@ -113,30 +133,81 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
             'name', 'image', 'text', 'cooking_time'
         )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance is not None:
+            self.fields.pop('author', None)
+
+    def validate_image(self, value):
+        if value in (None, ''):
+            raise serializers.ValidationError('Изображение обязательно.')
+        return value
+
     def validate(self, data):
-        """Валидация входящих данных."""
-        ingredients = data.get('ingredients')
-        if not ingredients:
+        is_update = self.instance is not None
+        initial = getattr(self, 'initial_data', {})
+
+        if is_update:
+            if 'ingredients' not in initial:
+                raise serializers.ValidationError(
+                    {'ingredients': 'Обязательное поле.'}
+                )
+            if 'tags' not in initial:
+                raise serializers.ValidationError(
+                    {'tags': 'Обязательное поле.'}
+                )
+
+        if 'ingredients' in initial:
+            ingredients = data.get('ingredients')
+            if not ingredients:
+                raise serializers.ValidationError(
+                    {'ingredients': 'Нужен хотя бы один ингредиент'}
+                )
+            ingredient_ids = [item['ingredient'].pk for item in ingredients]
+            if len(ingredient_ids) != len(set(ingredient_ids)):
+                raise serializers.ValidationError(
+                    {'ingredients': 'Ингредиенты не должны повторяться'}
+                )
+        elif not is_update:
             raise serializers.ValidationError(
                 {'ingredients': 'Нужен хотя бы один ингредиент'}
             )
-        # Проверка на дубликаты ингредиентов
-        ingredient_ids = [item['id'] for item in ingredients]
-        if len(ingredient_ids) != len(set(ingredient_ids)):
-            raise serializers.ValidationError(
-                {'ingredients': 'Ингредиенты не должны повторяться'}
-            )
 
-        tags = data.get('tags')
-        if not tags:
+        if 'tags' in initial:
+            tags = data.get('tags')
+            if not tags:
+                raise serializers.ValidationError(
+                    {'tags': 'Нужно выбрать хотя бы один тег'}
+                )
+            tag_ids = [tag.id for tag in tags]
+            if len(tag_ids) != len(set(tag_ids)):
+                raise serializers.ValidationError(
+                    {'tags': 'Теги не должны повторяться'}
+                )
+        elif not is_update:
             raise serializers.ValidationError(
                 {'tags': 'Нужно выбрать хотя бы один тег'}
             )
-        tag_ids = [tag.id for tag in tags]
-        if len(tag_ids) != len(set(tag_ids)):
-            raise serializers.ValidationError(
-                {'tags': 'Теги не должны повторяться'}
-            )
+
+        if not is_update:
+            if 'name' not in initial or initial.get('name') == '':
+                raise serializers.ValidationError(
+                    {'name': 'Обязательное поле.'}
+                )
+            if 'text' not in initial or initial.get('text') == '':
+                raise serializers.ValidationError(
+                    {'text': 'Обязательное поле.'}
+                )
+            if 'cooking_time' not in initial or initial.get('cooking_time') in (
+                None, '',
+            ):
+                raise serializers.ValidationError(
+                    {'cooking_time': 'Обязательное поле.'}
+                )
+            if 'image' not in initial or initial.get('image') in (None, ''):
+                raise serializers.ValidationError(
+                    {'image': 'Обязательное поле.'}
+                )
 
         return data
 
@@ -156,15 +227,19 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         """Обновление существующего рецепта."""
+        validated_data.pop('author', None)
         tags = validated_data.pop('tags', None)
         ingredients_data = validated_data.pop('ingredients', None)
 
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
-        instance.tags.set(tags)
-        instance.ingredients.clear()
-        self._create_ingredients(instance, ingredients_data)
+
+        if tags is not None:
+            instance.tags.set(tags)
+        if ingredients_data is not None:
+            RecipeIngredient.objects.filter(recipe=instance).delete()
+            self._create_ingredients(instance, ingredients_data)
 
         return instance
 
@@ -185,13 +260,3 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         return RecipeReadSerializer(instance,
                                     context={'request': request}).data
-
-
-class RecipeShortSerializer(serializers.ModelSerializer):
-    """Краткий сериализатор для рецептов ."""
-
-    image = serializers.ImageField()
-
-    class Meta:
-        model = Recipe
-        fields = ('id', 'name', 'image', 'cooking_time')

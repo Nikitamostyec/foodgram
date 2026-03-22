@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from api.fields import Base64ImageField
 from users.models import Follow
-from api.serializers import RecipeShortSerializer
+from api.short_serializers import RecipeShortSerializer
 
 User = get_user_model()
 
@@ -25,8 +25,9 @@ class UserSerializer(DjoserUserSerializer):
     def get_is_subscribed(self, obj):
         """Проверяет, подписан ли текущий пользователь на этого автора."""
         request = self.context.get('request')
-        return (request and request.user.is_authenticated
-                or obj.following.filter(user=request.user).exists())
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.following.filter(user=request.user).exists()
 
 
 class UserAvatarSerializer(serializers.ModelSerializer):
@@ -39,26 +40,39 @@ class UserAvatarSerializer(serializers.ModelSerializer):
         fields = ('avatar',)
 
 
-class FollowSerializer(UserSerializer):
-    """Сериализатор для подписок."""
+class FollowSerializer(serializers.ModelSerializer):
+    """Сериализатор для подписок (данные автора из Follow.author)."""
 
-    # email = serializers.ReadOnlyField(source='author.email')
-    # id = serializers.ReadOnlyField(source='author.id')
-    # username = serializers.ReadOnlyField(source='author.username')
-    # first_name = serializers.ReadOnlyField(source='author.first_name')
-    # last_name = serializers.ReadOnlyField(source='author.last_name')
-    # avatar = serializers.ImageField(source='author.avatar', read_only=True)
-    # is_subscribed = serializers.SerializerMethodField()
+    email = serializers.ReadOnlyField(source='author.email')
+    id = serializers.ReadOnlyField(source='author.id')
+    username = serializers.ReadOnlyField(source='author.username')
+    first_name = serializers.ReadOnlyField(source='author.first_name')
+    last_name = serializers.ReadOnlyField(source='author.last_name')
+    is_subscribed = serializers.SerializerMethodField()
+    avatar = serializers.SerializerMethodField()
     recipes = serializers.SerializerMethodField()
     recipes_count = serializers.SerializerMethodField()
 
-    class Meta(UserSerializer.Meta):
+    class Meta:
         model = Follow
-        fields = UserSerializer.Meta.fields + ('recipes', 'recipes_count')
+        fields = (
+            'email', 'id', 'username', 'first_name', 'last_name',
+            'is_subscribed', 'avatar', 'recipes', 'recipes_count',
+        )
 
     def get_is_subscribed(self, obj):
         """Проверка подписки (всегда True для этого случая)."""
         return True
+
+    def get_avatar(self, obj):
+        request = self.context.get('request')
+        author = obj.author
+        if not author.avatar:
+            return None
+        url = author.avatar.url
+        if request:
+            return request.build_absolute_uri(url)
+        return url
 
     def get_recipes(self, obj):
         """Получение рецептов автора."""

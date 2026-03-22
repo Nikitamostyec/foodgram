@@ -1,7 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-from backend.constants import MAX_LENGTH, USER_MAX_LENGTH
+from constants import MAX_LENGTH, USER_MAX_LENGTH
 
 
 class User(AbstractUser):
@@ -10,8 +10,8 @@ class User(AbstractUser):
         unique=True,
         max_length=MAX_LENGTH
     )
-    first_name = models.CharField('first name', USER_MAX_LENGTH)
-    last_name = models.CharField('last name', USER_MAX_LENGTH)
+    first_name = models.CharField('first name', max_length=USER_MAX_LENGTH)
+    last_name = models.CharField('last name', max_length=USER_MAX_LENGTH)
     avatar = models.ImageField(
         'avatar',
         upload_to='avatars/',

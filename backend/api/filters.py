@@ -20,14 +20,16 @@ class RecipeFilter(django_filters.FilterSet):
     author = django_filters.NumberFilter(
         field_name='author__id'
     )
-    is_favorited = django_filters.BooleanFilter(method='filter_is_favorited')
-    is_in_shopping_cart = django_filters.BooleanFilter(
+    # CharFilter: Postman шлёт `=1`; BooleanFilter в части версий даёт value=False
+    is_favorited = django_filters.CharFilter(method='filter_is_favorited')
+    is_in_shopping_cart = django_filters.CharFilter(
         method='filter_is_in_shopping_cart'
     )
 
     class Meta:
         model = Recipe
-        fields = ('author', 'tags')
+        # `tags` задан отдельным фильтром выше — не дублировать в Meta
+        fields = ('author', 'is_favorited', 'is_in_shopping_cart')
 
     # @staticmethod
     # def _truthy_param(request, key):
@@ -36,16 +38,32 @@ class RecipeFilter(django_filters.FilterSet):
     #         return None
     #     return str(raw).lower() in ('1', 'true', 'yes', 'on')
 
+    @staticmethod
+    def _truthy(value):
+        if value is True:
+            return True
+        if value in (False, None):
+            return False
+        return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
+
     def filter_is_favorited(self, queryset, name, value):
         """Фильтр по избранному для текущего пользователя."""
-        if value and self.request.user.is_authenticated:
-            return queryset.filter(favorite__user=self.request.user)
+        if self._truthy(value):
+            if not self.request.user.is_authenticated:
+                return queryset.none()
+            return queryset.filter(
+                favorites__user=self.request.user
+            ).distinct()
         return queryset
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
         """Фильтр по корзине для текущего пользователя."""
-        if value and self.request.user.is_authenticated:
-            return queryset.filter(shopping_cart__user=self.request.user)
+        if self._truthy(value):
+            if not self.request.user.is_authenticated:
+                return queryset.none()
+            return queryset.filter(
+                shoppingcarts__user=self.request.user
+            ).distinct()
         return queryset
 
 

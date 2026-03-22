@@ -16,7 +16,7 @@ from api.serializers import (
     RecipeReadSerializer, RecipeWriteSerializer,
     RecipeShortSerializer
 )
-from api.pagination import Pagination
+from api.pagination import CustomPagination
 from api.permissions import IsAuthorOrReadOnly
 from api.filters import IngredientSearchFilter, RecipeFilter
 
@@ -45,14 +45,14 @@ class RecipeViewSet(viewsets.ModelViewSet):
     """Вьюсет для рецептов."""
 
     permission_classes = (IsAuthorOrReadOnly,)
-    pagination_class = Pagination
+    pagination_class = CustomPagination
     filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
-    http_method_names = ['get', 'post', 'put', 'delete']
+    http_method_names = ['get', 'post', 'put', 'patch', 'delete']
 
     def get_serializer_class(self):
         """Выбор сериализатора в зависимости от действия."""
-        if self.action in ('create', 'partial_update'):
+        if self.action in ('create', 'update', 'partial_update'):
             return RecipeWriteSerializer
         return RecipeReadSerializer
 
@@ -128,7 +128,10 @@ class RecipeViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         model.objects.create(user=user, recipe=recipe)
-        serializer = RecipeShortSerializer(recipe)
+        serializer = RecipeShortSerializer(
+            recipe,
+            context={'request': request},
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def _remove_from_related(self, request, pk, model):
@@ -203,7 +206,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
 
         # Получаем все ингредиенты из рецептов в корзине одним запросом
         ingredients = RecipeIngredient.objects.filter(
-            recipeshopping_cartuser=user
+            recipe__shoppingcarts__user=user
         ).values(
             'ingredient__name',
             'ingredient__measurement_unit'

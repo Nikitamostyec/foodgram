@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 from rest_framework.views import APIView
+from djoser.serializers import UserCreateSerializer, SetPasswordSerializer
 
 from users.models import User, Follow
 from users.serializers import (
@@ -22,8 +23,14 @@ class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.annotate(
         recipes_count=Count('recipes')
     ).order_by('id')
+    serializer_class = UserSerializer
     permission_classes = (AllowAny,)
     pagination_class = CustomPagination
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return UserCreateSerializer
+        return UserSerializer
 
     @action(
         detail=False,
@@ -60,6 +67,22 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(
+        detail=False,
+        methods=['post'],
+        permission_classes=[IsAuthenticated],
+        url_path='set_password',
+    )
+    def set_password(self, request, *args, **kwargs):
+        serializer = SetPasswordSerializer(
+            data=request.data,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(
         detail=True,
         methods=['post', 'delete'],
         permission_classes=[IsAuthenticated]
@@ -89,9 +112,10 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
         # DELETE
-        follow = Follow.objects.filter(user=user, author=author
-                                       ).delete()
-        if not follow.exists():
+        deleted, _ = Follow.objects.filter(
+            user=user, author=author
+        ).delete()
+        if deleted == 0:
             return Response(
                 {'errors': 'Вы не были подписаны'},
                 status=status.HTTP_400_BAD_REQUEST
