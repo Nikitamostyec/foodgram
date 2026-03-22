@@ -14,8 +14,8 @@ from recipes.models import (
 from api.serializers import (
     TagSerializer, IngredientSerializer,
     RecipeReadSerializer, RecipeWriteSerializer,
-    RecipeShortSerializer
 )
+from api.short_serializers import RecipeShortSerializer
 from api.pagination import CustomPagination
 from api.permissions import IsAuthorOrReadOnly
 from api.filters import IngredientSearchFilter, RecipeFilter
