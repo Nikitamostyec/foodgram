@@ -20,7 +20,6 @@ class RecipeFilter(django_filters.FilterSet):
     author = django_filters.NumberFilter(
         field_name='author__id'
     )
-    # CharFilter: Postman шлёт `=1`; BooleanFilter в части версий даёт value=False
     is_favorited = django_filters.CharFilter(method='filter_is_favorited')
     is_in_shopping_cart = django_filters.CharFilter(
         method='filter_is_in_shopping_cart'

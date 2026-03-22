@@ -60,7 +60,8 @@ def main():
                 code_line = f"   Код ответа : {code}"
             else:
                 code_line = "   Код ответа : —"
-            lines.append(f"{i}. {item['name']} [{item['method']} {item['path']}]")
+            lines.append(
+                f"{i}. {item['name']} [{item['method']} {item['path']}]")
             lines.append(code_line)
             lines.append(f"   Assertion : {item['assertion']}")
             lines.append(f"   Message   : {item['message']}")

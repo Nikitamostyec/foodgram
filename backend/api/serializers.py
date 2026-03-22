@@ -7,7 +7,6 @@ from recipes.models import (
 )
 from users.serializers import UserSerializer
 from .fields import Base64ImageField
-from .short_serializers import RecipeShortSerializer
 from constants import MIN_VALUE, MAX_LENGTH_NAME_INGREDIENT
 
 
@@ -118,7 +117,8 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
     )
     image = Base64ImageField(required=False, allow_null=True)
     author = serializers.HiddenField(default=serializers.CurrentUserDefault())
-    cooking_time = serializers.IntegerField(min_value=MIN_VALUE, required=False)
+    cooking_time = serializers.IntegerField(min_value=MIN_VALUE,
+                                            required=False)
     name = serializers.CharField(
         max_length=MAX_LENGTH_NAME_INGREDIENT,
         allow_blank=False,
@@ -198,7 +198,8 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {'text': 'Обязательное поле.'}
                 )
-            if 'cooking_time' not in initial or initial.get('cooking_time') in (
+            if 'cooking_time' not in initial or initial.get(
+                'cooking_time') in (
                 None, '',
             ):
                 raise serializers.ValidationError(
