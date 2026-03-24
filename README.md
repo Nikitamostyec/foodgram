@@ -119,9 +119,17 @@ bash
 API будет доступен по адресу: http://127.0.0.1:8000/api/
 Админка: http://127.0.0.1:8000/admin/
 
+После развертывания проекта документация доступна по адресу:
+
+http://foodgrambu.ddns.net/api/docs/
+
+В режиме локальной разработки:
+
+http://127.0.0.1:8000/api/docs/
+
 ## Ссылки
 
-· Деплой проекта: https://ваш-домен.ru (замените на актуальный URL)
+· Деплой проекта: https://foodgrambu.ddns.net
 · Репозиторий на GitHub: https://github.com/mostyecnikita/foodgram
 
 ## Автор
