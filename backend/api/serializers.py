@@ -8,6 +8,7 @@ from recipes.models import (
 )
 from .fields import Base64ImageField
 
+
 class TagSerializer(serializers.ModelSerializer):
     """Сериализатор для тегов."""
 
@@ -177,7 +178,8 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError(
                         {'ingredients': 'Нужен хотя бы один ингредиент'}
                     )
-                ingredient_ids = [item['ingredient'].pk for item in ingredients]
+                ingredient_ids = [item[
+                    'ingredient'].pk for item in ingredients]
                 if len(ingredient_ids) != len(set(ingredient_ids)):
                     raise serializers.ValidationError(
                         {'ingredients': 'Ингредиенты не должны повторяться'}
