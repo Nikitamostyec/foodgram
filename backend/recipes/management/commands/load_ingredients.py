@@ -4,20 +4,25 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
+from constants import INGREDIENTS_CSV_RELATIVE
 from recipes.models import Ingredient
+
+_DEFAULT_INGREDIENTS_PATH = (
+    Path(settings.BASE_DIR).parent / INGREDIENTS_CSV_RELATIVE
+)
 
 
 class Command(BaseCommand):
-    help = 'Load ingredients from data/ingredients.csv'
+    help = f'Load ingredients from {INGREDIENTS_CSV_RELATIVE}'
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--path',
-            default=str(
-                Path(settings.BASE_DIR).parent / 'data' / 'ingredients.csv'),
+            default=str(_DEFAULT_INGREDIENTS_PATH),
             help=(
-                'Path to ingredients.csv '
-                '(default: <repo>/data/ingredients.csv)'),
+                f'Path to ingredients CSV '
+                f'(default: <repo>/{INGREDIENTS_CSV_RELATIVE})'
+            ),
         )
         parser.add_argument(
             '--truncate',
