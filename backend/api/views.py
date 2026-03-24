@@ -2,7 +2,11 @@ from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django_filters.rest_framework import DjangoFilterBackend
+<<<<<<< HEAD
 from djoser.views import UserViewSet as DjoserUserViewSet
+=======
+from djoser.serializers import SetPasswordSerializer, UserCreateSerializer
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import (AllowAny, IsAuthenticated,
@@ -22,7 +26,11 @@ from recipes.models import (
     Favorite, ShoppingCart
 )
 from users.models import User, Follow
+<<<<<<< HEAD
 from api.user_serializers import (
+=======
+from users.serializers import (
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
     FollowSerializer, UserAvatarSerializer, UserSerializer,
 )
 
@@ -191,13 +199,18 @@ class RecipeViewSet(viewsets.ModelViewSet):
         return '\n'.join(lines)
 
 
+<<<<<<< HEAD
 class UserViewSet(DjoserUserViewSet):
+=======
+class UserViewSet(viewsets.ModelViewSet):
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
     """Вьюсет для пользователей."""
 
     queryset = User.objects.annotate(
         recipes_count=Count('recipes')
     ).order_by('id')
     serializer_class = UserSerializer
+<<<<<<< HEAD
     permission_classes = (IsAuthenticatedOrReadOnly,)
     pagination_class = Pagination
 
@@ -205,6 +218,29 @@ class UserViewSet(DjoserUserViewSet):
         if self.action == 'create':
             return [AllowAny()]
         return super().get_permissions()
+=======
+    permission_classes = (AllowAny,)
+    pagination_class = Pagination
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return UserCreateSerializer
+        if self.action == 'set_password':
+            return SetPasswordSerializer
+        return UserSerializer
+
+    @action(
+        detail=False,
+        methods=['post'],
+        permission_classes=[IsAuthenticated],
+    )
+    def set_password(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
 
     @action(
         detail=False,
@@ -244,9 +280,15 @@ class UserViewSet(DjoserUserViewSet):
         methods=['post', 'delete'],
         permission_classes=[IsAuthenticated]
     )
+<<<<<<< HEAD
     def subscribe(self, request, id=None):
         """Подписка/отписка от автора."""
         author = get_object_or_404(User, id=id)
+=======
+    def subscribe(self, request, pk=None):
+        """Подписка/отписка от автора."""
+        author = get_object_or_404(User, id=pk)
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
         user = request.user
 
         if user == author:

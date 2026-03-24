@@ -1,7 +1,6 @@
-from django.contrib.auth import get_user_model
-from djoser.serializers import UserSerializer as DjoserUserSerializer
-from rest_framework import serializers
+"""Сериализаторы пользователей перенесены в приложение api."""
 
+<<<<<<<< HEAD:backend/api/user_serializers.py
 from api.fields import Base64ImageField
 from api.short_serializers import RecipeShortSerializer
 
@@ -74,3 +73,12 @@ class FollowSerializer(UserSerializer):
     def get_recipes_count(self, obj):
         """Количество рецептов автора."""
         return obj.recipes.count()
+========
+from api.user_serializers import (
+    FollowSerializer,
+    UserAvatarSerializer,
+    UserSerializer,
+)
+
+__all__ = ('UserSerializer', 'UserAvatarSerializer', 'FollowSerializer')
+>>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417:backend/users/serializers.py

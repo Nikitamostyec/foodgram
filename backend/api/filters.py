@@ -31,7 +31,13 @@ class RecipeFilter(django_filters.FilterSet):
 
     def filter_is_favorited(self, queryset, name, value):
         """Фильтр по избранному для текущего пользователя."""
+<<<<<<< HEAD
         if not self._truthy(value) or not self.request.user.is_authenticated:
+=======
+        if not self._truthy(value):
+            return queryset
+        if not self.request.user.is_authenticated:
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
             return queryset
         return queryset.filter(
             favorites__user=self.request.user
@@ -39,7 +45,13 @@ class RecipeFilter(django_filters.FilterSet):
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
         """Фильтр по корзине для текущего пользователя."""
+<<<<<<< HEAD
         if not self._truthy(value) or not self.request.user.is_authenticated:
+=======
+        if not self._truthy(value):
+            return queryset
+        if not self.request.user.is_authenticated:
+>>>>>>> 6cf3e146c949c0d73bf123666aa1febbc361c417
             return queryset
         return queryset.filter(
             shoppingcarts__user=self.request.user
