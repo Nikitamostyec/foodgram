@@ -8,6 +8,7 @@ from recipes.models import (
     Ingredient, Recipe, RecipeIngredient, Tag,
 )
 
+
 class TagSerializer(serializers.ModelSerializer):
     """Сериализатор для тегов."""
 
