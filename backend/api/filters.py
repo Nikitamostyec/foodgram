@@ -12,14 +12,6 @@ class RecipeFilter(django_filters.FilterSet):
         lookup_expr='exact'
     )
 
-    def filter_tags(self, queryset, name, value):
-        slugs = self.request.GET.getlist('tags')
-        if not slugs:
-            return queryset
-        return queryset.filter(tags__slug__in=slugs).distinct()
-    author = django_filters.NumberFilter(
-        field_name='author__id'
-    )
     is_favorited = django_filters.CharFilter(method='filter_is_favorited')
     is_in_shopping_cart = django_filters.CharFilter(
         method='filter_is_in_shopping_cart'
@@ -27,43 +19,35 @@ class RecipeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Recipe
-        # `tags` задан отдельным фильтром выше — не дублировать в Meta
         fields = ('author', 'is_favorited', 'is_in_shopping_cart')
-
-    # @staticmethod
-    # def _truthy_param(request, key):
-    #     raw = request.GET.get(key)
-    #     if raw is None or str(raw).strip() == '':
-    #         return None
-    #     return str(raw).lower() in ('1', 'true', 'yes', 'on')
 
     @staticmethod
     def _truthy(value):
-        if value is True:
-            return True
-        if value in (False, None):
+        if value in (True, False):
+            return value
+        if value in (None, ''):
             return False
         return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
 
     def filter_is_favorited(self, queryset, name, value):
         """Фильтр по избранному для текущего пользователя."""
-        if self._truthy(value):
-            if not self.request.user.is_authenticated:
-                return queryset.none()
-            return queryset.filter(
-                favorites__user=self.request.user
-            ).distinct()
-        return queryset
+        if not self._truthy(value):
+            return queryset
+        if not self.request.user.is_authenticated:
+            return queryset
+        return queryset.filter(
+            favorites__user=self.request.user
+        ).distinct()
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
         """Фильтр по корзине для текущего пользователя."""
-        if self._truthy(value):
-            if not self.request.user.is_authenticated:
-                return queryset.none()
-            return queryset.filter(
-                shoppingcarts__user=self.request.user
-            ).distinct()
-        return queryset
+        if not self._truthy(value):
+            return queryset
+        if not self.request.user.is_authenticated:
+            return queryset
+        return queryset.filter(
+            shoppingcarts__user=self.request.user
+        ).distinct()
 
 
 class IngredientSearchFilter(drf_filters.SearchFilter):

@@ -1,24 +1,30 @@
-from django.db.models import Sum
+from django.db.models import Count, Sum
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django_filters.rest_framework import DjangoFilterBackend
+from djoser.serializers import SetPasswordSerializer, UserCreateSerializer
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import (AllowAny, IsAuthenticated,
                                         IsAuthenticatedOrReadOnly)
 from rest_framework.response import Response
 
+from api.filters import IngredientSearchFilter, RecipeFilter
+from api.pagination import Pagination
+from api.permissions import IsAuthorOrReadOnly
+from api.serializers import (
+    IngredientSerializer, RecipeReadSerializer,
+    RecipeWriteSerializer, TagSerializer,
+)
+from api.short_serializers import RecipeShortSerializer
 from recipes.models import (
     Tag, Ingredient, Recipe, RecipeIngredient,
     Favorite, ShoppingCart
 )
-from api.serializers import (
-    TagSerializer, IngredientSerializer,
-    RecipeReadSerializer, RecipeWriteSerializer,
+from users.models import User, Follow
+from users.serializers import (
+    FollowSerializer, UserAvatarSerializer, UserSerializer,
 )
-from api.short_serializers import RecipeShortSerializer
-from api.pagination import CustomPagination
-from api.permissions import IsAuthorOrReadOnly
-from api.filters import IngredientSearchFilter, RecipeFilter
 
 
 class TagViewSet(viewsets.ReadOnlyModelViewSet):
@@ -44,8 +50,8 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
 class RecipeViewSet(viewsets.ModelViewSet):
     """Вьюсет для рецептов."""
 
-    permission_classes = (IsAuthorOrReadOnly,)
-    pagination_class = CustomPagination
+    permission_classes = (IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly)
+    pagination_class = Pagination
     filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
     http_method_names = ['get', 'post', 'put', 'patch', 'delete']
@@ -61,61 +67,9 @@ class RecipeViewSet(viewsets.ModelViewSet):
         queryset = Recipe.objects.select_related(
             'author'
         ).prefetch_related(
-            'tags', 'ingredients', 'ingredient_amounts__ingredient'
+            'tags', 'ingredients', 'recipe_ingredients__ingredient'
         )
         return queryset
-
-    # def create(self, request, *args, **kwargs):
-    #     """Создание рецепта; ответ отдаём через RecipeReadSerializer."""
-    #     serializer = self.get_serializer(data=request.data)
-    #     serializer.is_valid(raise_exception=True)
-    #     self.perform_create(serializer)
-    #     instance = serializer.instance
-    #     read_serializer = RecipeReadSerializer(
-    #         instance,
-    #         context={'request': request}
-    #     )
-    #     headers = self.get_success_headers(read_serializer.data)
-    #     return Response(
-    #         read_serializer.data,
-    #         status=status.HTTP_201_CREATED,
-    #         headers=headers
-    #     )
-
-    # def _build_recipe_response(self, request, instance, status_code):
-    #     """Отдаёт рецепт в read-формате после записи."""
-    #     read_serializer = RecipeReadSerializer(
-    #         instance,
-    #         context={'request': request}
-    #     )
-    #     headers = self.get_success_headers(read_serializer.data)
-    #     return Response(
-    #         read_serializer.data,
-    #         status=status_code,
-    #         headers=headers
-    #     )
-
-    # def update(self, request, *args, **kwargs):
-    #     """Полное обновление рецепта с read-ответом."""
-    #     partial = kwargs.pop('partial', False)
-    #     instance = self.get_object()
-    #     serializer = self.get_serializer(
-    #         instance,
-    #         data=request.data,
-    #         partial=partial
-    #     )
-    #     serializer.is_valid(raise_exception=True)
-    #     self.perform_update(serializer)
-    #     return self._build_recipe_response(
-    #         request,
-    #         serializer.instance,
-    #         status.HTTP_200_OK
-    #     )
-
-    # def partial_update(self, request, *args, **kwargs):
-    #     """Частичное обновление рецепта с read-ответом."""
-    #     kwargs['partial'] = True
-    #     return self.update(request, *args, **kwargs)
 
     def _add_to_related(self, request, pk, model):
         """Общий метод для добавления рецепта в избранное/корзину."""
@@ -235,3 +189,126 @@ class RecipeViewSet(viewsets.ModelViewSet):
             lines.append(f"{name} ({unit}) - {amount}")
 
         return '\n'.join(lines)
+
+
+class UserViewSet(viewsets.ModelViewSet):
+    """Вьюсет для пользователей."""
+
+    queryset = User.objects.annotate(
+        recipes_count=Count('recipes')
+    ).order_by('id')
+    serializer_class = UserSerializer
+    permission_classes = (AllowAny,)
+    pagination_class = Pagination
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return UserCreateSerializer
+        if self.action == 'set_password':
+            return SetPasswordSerializer
+        return UserSerializer
+
+    @action(
+        detail=False,
+        methods=['post'],
+        permission_classes=[IsAuthenticated],
+    )
+    def set_password(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(
+        detail=False,
+        methods=['get'],
+        permission_classes=[IsAuthenticated]
+    )
+    def me(self, request):
+        """Получение информации о текущем пользователе."""
+        serializer = UserSerializer(request.user, context={'request': request})
+        return Response(serializer.data)
+
+    @action(
+        detail=False,
+        methods=['put', 'delete'],
+        permission_classes=[IsAuthenticated],
+        url_path='me/avatar'
+    )
+    def avatar(self, request):
+        """Обновление/удаление аватара."""
+        user = request.user
+
+        if request.method == 'DELETE':
+            if user.avatar:
+                user.avatar.delete()
+                user.avatar = None
+                user.save()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        serializer = UserAvatarSerializer(
+            user, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(
+        detail=True,
+        methods=['post', 'delete'],
+        permission_classes=[IsAuthenticated]
+    )
+    def subscribe(self, request, pk=None):
+        """Подписка/отписка от автора."""
+        author = get_object_or_404(User, id=pk)
+        user = request.user
+
+        if user == author:
+            return Response(
+                {'errors': 'Нельзя подписаться на самого себя'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if request.method == 'POST':
+            if Follow.objects.filter(user=user, author=author).exists():
+                return Response(
+                    {'errors': 'Вы уже подписаны'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            Follow.objects.create(user=user, author=author)
+            serializer = FollowSerializer(
+                author,
+                context={'request': request}
+            )
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        deleted, _ = Follow.objects.filter(
+            user=user, author=author
+        ).delete()
+        if deleted == 0:
+            return Response(
+                {'errors': 'Вы не были подписаны'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(
+        detail=False,
+        methods=['get'],
+        permission_classes=[IsAuthenticated]
+    )
+    def subscriptions(self, request):
+        """Получение списка подписок текущего пользователя."""
+        user = request.user
+        follows = user.follower.select_related('author').order_by('id')
+
+        paginator = Pagination()
+        result_page = paginator.paginate_queryset(follows, request)
+
+        authors = [follow.author for follow in result_page]
+        serializer = FollowSerializer(
+            authors,
+            many=True,
+            context={'request': request}
+        )
+        return paginator.get_paginated_response(serializer.data)

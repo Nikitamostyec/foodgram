@@ -10,4 +10,3 @@ class Base64ImageField(DrfBase64ImageField):
     - data:image/png;base64,iVBORw0KGgo...
     - iVBORw0KGgo... (простая base64 строка)
     """
-    pass

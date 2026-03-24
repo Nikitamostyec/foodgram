@@ -94,13 +94,13 @@ class RecipeIngredient(models.Model):
     recipe = models.ForeignKey(
         Recipe,
         on_delete=models.CASCADE,
-        related_name='ingredient_amounts'
+        related_name='recipe_ingredients'
     )
     ingredient = models.ForeignKey(
         Ingredient,
         on_delete=models.CASCADE,
         verbose_name='Ингредиент',
-        related_name='recipes'
+        related_name='recipe_ingredients'
     )
     amount = models.PositiveSmallIntegerField(
         'Количество',
@@ -120,60 +120,6 @@ class RecipeIngredient(models.Model):
     def __str__(self):
         return f'{self.ingredient.name} - {self.amount}'
 
-
-# class Favorite(models.Model):
-#     """Избранное."""
-
-#     user = models.ForeignKey(
-#         User,
-#         on_delete=models.CASCADE,
-#         related_name='favorites'
-#     )
-#     recipe = models.ForeignKey(
-#         Recipe,
-#         on_delete=models.CASCADE,
-#         related_name='favorites'
-#     )
-
-#     class Meta:
-#         verbose_name = 'Избранное'
-#         verbose_name_plural = 'Избранное'
-#         constraints = [
-#             models.UniqueConstraint(
-#                 fields=['user', 'recipe'],
-#                 name='unique_favorite'
-#             )
-#         ]
-
-#     def __str__(self):
-#         return f'{self.user} добавил {self.recipe}'
-
-
-# class ShoppingCart(models.Model):
-#     """Список покупок"""
-#     user = models.ForeignKey(
-#         User,
-#         on_delete=models.CASCADE,
-#         related_name='shopping_cart'
-#     )
-#     recipe = models.ForeignKey(
-#         Recipe,
-#         on_delete=models.CASCADE,
-#         related_name='shopping_carts'
-#     )
-
-#     class Meta:
-#         verbose_name = 'Корзина покупок'
-#         verbose_name_plural = 'Корзина покупок'
-#         constraints = [
-#             models.UniqueConstraint(
-#                 fields=['user', 'recipe'],
-#                 name='unique_shopping_cart'
-#             )
-#         ]
-
-#     def __str__(self):
-#         return f'{self.user} добавил {self.recipe} в покупки'
 
 class AbstractUserRecipeRelation(models.Model):
     """
